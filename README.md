@@ -47,18 +47,21 @@ Run all commands from the project folder (the folder containing `src` and `web`)
 4. Right-click `src/electricity/WebApp.java`.
 5. Select Run As → Java Application.
 
+### Quick Start (Windows)
+Double-click `Run-Electricity-Calculator.bat` in the root folder, or `Run.bat` in this folder.
+
 ### Using a Terminal
 
 Compile the Java files:
 
 ```bash
-javac -d out src/electricity/*.java
+javac -cp "lib/*" -d out src/electricity/*.java
 ```
 
 Start the web application:
 
 ```bash
-java -cp out electricity.WebApp
+java -cp "lib/*;out" electricity.WebApp
 ```
 
 Open the local URL displayed in the terminal in your browser.
@@ -69,20 +72,43 @@ http://localhost:8080/
 
 If that port is already occupied, the application may start on another available port.
 
-To stop the application, press Ctrl+C in the terminal or use the Stop button in Eclipse.
+To stop the application, press Ctrl+C in the terminal.
+
+### Email Alerts (optional)
+
+The **Email Alerts** page lets each user set a monthly budget and get an email when the estimated bill goes over it (at most once a month). It can also email the full bill report.
+
+To turn email sending on:
+
+1. Copy `mail.properties.example` to `mail.properties` in the project folder.
+2. Put in the Gmail address that should send the alerts, and a Gmail **App password** (Google Account → Security → 2-Step Verification → App passwords). Do not use the normal Gmail password.
+3. Refresh the page. No restart is needed.
+
+`mail.properties` is in `.gitignore`, so the password is never committed. Without it, the app still works and still saves the email and budget settings, but it doesn't send anything.
 
 ### Console Version
 
 To run the console-based application:
 
 ```bash
-java -cp out electricity.Main
+java -cp "lib/*;out" electricity.Main
 ```
+
+## Database & Multi-User Architecture
+
+The application includes an embedded **SQLite Database** (`electricity.db`):
+- **User Accounts**: Multi-user registration & secure password hashing (SHA-256 + salt).
+- **Persistent Storage**: Appliances and custom tariff slabs are saved in SQLite per user account.
+- **Bill History**: Monthly bill snapshots can be logged to the database to track historical consumption.
+- **Default Account**: Username `demo`, Password `demo123`.
 
 ## Project Structure
 
 | Part | What it does |
 |---|---|
+| `DatabaseManager` | Manages SQLite database (`electricity.db`), tables, user auth, and persistent CRUD operations. |
+| `CarbonFootprintEstimator` | Calculates CO₂ emissions, tree/car/smartphone equivalents, Green Score (0-100), and eco savings. |
+| `TodEstimator` | Analyzes Time-of-Day (Peak, Normal, Off-Peak) consumption and load-shift recommendations. |
 | `Appliance` | Represents an appliance and calculates its monthly units. |
 | `Tariff` | Stores slab rates and performs bill calculations. |
 | `BillCalculator` | Manages appliances, total units, and electricity bills. |
@@ -91,10 +117,10 @@ java -cp out electricity.Main
 | `WhatIfResult` | Stores the results of what-if comparisons. |
 | `ReportWriter` | Generates downloadable text reports. |
 | `SeasonalConsumptionEstimator` | Estimates and compares electricity consumption across different seasons. |
-| `WebApp` | Provides the web server and connects Java classes to the frontend. |
-| `web/index.html` | Defines the web application's structure. |
-| `web/style.css` | Handles the application's styling. |
-| `web/app.js` | Handles user interactions and displays results. |
+| `WebApp` | Provides the web server, SQLite REST APIs, session management, and connects frontend to Java classes. |
+| `web/index.html` | Defines the full-screen web application structure, auth modal, and views. |
+| `web/style.css` | Handles responsive layout, meter dials, ToD bar, Green score dials, and UI styling. |
+| `web/app.js` | Handles user interactions, API requests with auth tokens, and displays results. |
 
 ## Technologies Used
 

@@ -1,0 +1,20 @@
+# Email settings for WattWise alerts.
+#
+# 1. Copy this file and name the copy "mail.properties" (same folder).
+# 2. Fill in the Gmail address that should SEND the alerts.
+# 3. For the password, create a Gmail "App password":
+#      Google Account > Security > 2-Step Verification (must be ON)
+#      > App passwords > create one named "WattWise"
+#    Paste the 16-letter code below (spaces are fine).
+#    Do NOT use your normal Gmail password.
+#
+# mail.properties is listed in .gitignore, so your password is never committed.
+
+smtp.user=your.address@gmail.com
+smtp.password=abcd efgh ijkl mnop
+
+# Optional (these are the defaults for Gmail)
+smtp.host=smtp.gmail.com
+smtp.port=465
+smtp.ssl=true
+smtp.fromName=WattWise Alerts

@@ -12,3 +12,6 @@ out/
 
 # files the programs create
 report.txt
+
+# email password for alerts (never commit this)
+mail.properties

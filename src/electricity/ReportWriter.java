@@ -53,6 +53,47 @@ public class ReportWriter {
         sb.append(String.format("  Total units per month : %.1f%n", calc.totalUnits()));
         sb.append(String.format("  Estimated bill        : Rs %.2f%n%n", calc.totalBill()));
 
+        if (!calc.isEmpty()) {
+            TodEstimator tod = new TodEstimator(calc);
+            TodEstimator.TodSummary ts = tod.analyze(null);
+            sb.append("TIME-OF-DAY (ToD) TARIFF ESTIMATE").append(String.format("%n"));
+            sb.append(String.format("  Peak (18:00-22:00)    : %.1f units (%.1f%%) | Surcharge: +Rs %.2f (+%.0f%%)%n",
+                    ts.getPeakUnits(), ts.getPeakShare(), ts.getPeakSurchargeAmount(), ts.getPeakSurchargePct()));
+            sb.append(String.format("  Normal (06:00-18:00)  : %.1f units (%.1f%%)%n",
+                    ts.getNormalUnits(), ts.getNormalShare()));
+            sb.append(String.format("  Off-Peak (22:00-06:00): %.1f units (%.1f%%) | Rebate: -Rs %.2f (-%.0f%%)%n",
+                    ts.getOffPeakUnits(), ts.getOffPeakShare(), ts.getOffPeakDiscountAmount(), ts.getOffPeakRebatePct()));
+            sb.append(String.format("  Standard Bill : Rs %.2f  -->  ToD Bill : Rs %.2f%n",
+                    ts.getStandardBill(), ts.getTodBill()));
+            if (ts.getNetDifference() > 0) {
+                sb.append(String.format("  Net Impact    : +Rs %.2f/month extra due to peak hour usage%n", ts.getNetDifference()));
+            } else {
+                sb.append(String.format("  Net Impact    : Rs %.2f/month saved under ToD!%n", -ts.getNetDifference()));
+            }
+            if (ts.getPotentialShiftSavings() > 0) {
+                sb.append(String.format("  Shift & Save  : Moving peak loads off-peak can save up to Rs %.2f/month%n",
+                        ts.getPotentialShiftSavings()));
+            }
+            sb.append(String.format("%n"));
+
+            CarbonFootprintEstimator carbonEst = new CarbonFootprintEstimator(calc);
+            CarbonFootprintEstimator.CarbonSummary cs = carbonEst.calculate();
+            sb.append("ENVIRONMENTAL IMPACT & CARBON FOOTPRINT").append(String.format("%n"));
+            sb.append(String.format("  Green Score           : %d/100 (Grade: %s - %s)%n",
+                    cs.getGreenScore(), cs.getGrade(), cs.getRatingTitle()));
+            sb.append(String.format("  Monthly CO2 Emissions : %.1f kg CO2 (%.2f metric tonnes/year)%n",
+                    cs.getMonthlyCo2Kg(), cs.getAnnualCo2Tonnes()));
+            sb.append(String.format("  Trees Needed to Offset: %d mature trees/year%n",
+                    cs.getTreesNeededAnnual()));
+            sb.append(String.format("  Driving Equivalent    : Driving %.0f km in an average petrol car%n",
+                    cs.getCarKmEquivalent()));
+            if (cs.getPotentialCo2SavedKgMonth() > 0) {
+                sb.append(String.format("  Green Savings Potential: Save %.1f kg CO2/month (equivalent to %d trees/year)%n",
+                        cs.getPotentialCo2SavedKgMonth(), cs.getPotentialTreesSaved()));
+            }
+            sb.append(String.format("%n"));
+        }
+
         sb.append("SAVINGS SUGGESTIONS").append(String.format("%n"));
         List<Suggestion> tips = analyzer.suggestions();
         if (tips.isEmpty()) {

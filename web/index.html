@@ -1,143 +1,610 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Electricity Calculator</title>
+  <title>WattWise | Electricity Bill & Energy Dashboard</title>
   <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="auth-locked">
 
-  <!-- Electricity meter -->
-  <header class="meter-bar">
-    <h1 class="brand">Electricity calculator</h1>
-    <div class="reading">
-      <div class="reading-label">Units this month (kWh)</div>
-      <div id="odometer" class="odometer" role="img" aria-label="0.0 kilowatt-hours"></div>
-    </div>
-    <div class="reading">
-      <div class="reading-label">Estimated bill</div>
-      <div id="bill" class="bill-amount">₹0.00</div>
-    </div>
-    <a id="downloadBtn" class="btn btn-on-dark" href="/api/report" download>Download report</a>
-  </header>
-
-  <!-- Navigation -->
-  <nav class="tabs" id="tabs" aria-label="Sections">
-    <button type="button" data-view="appliances" class="active">Appliances</button>
-    <button type="button" data-view="breakdown">Usage breakdown</button>
-    <button type="button" data-view="savings">Savings</button>
-    <button type="button" data-view="whatif">What-if</button>
-    <button type="button" data-view="tariff">Tariff</button>
-    <button type="button" data-view="seasonal">Seasonal estimator</button>
-  </nav>
-
-  <main>
-
-    <!-- Appliances -->
-    <section id="view-appliances" class="view">
-      <h2>Add an appliance</h2>
-      <form id="addForm" class="panel form-grid" autocomplete="off">
-        <label class="wide">Common appliances
-          <select id="preset"></select>
-        </label>
-        <label>Name
-          <input id="name" type="text" maxlength="40" required>
-        </label>
-        <label>Power (watts)
-          <input id="watts" type="number" min="1" max="10000" step="any" required>
-        </label>
-        <label>Hours per day
-          <input id="hours" type="number" min="0.1" max="24" step="any" required>
-        </label>
-        <label>Quantity
-          <input id="quantity" type="number" min="1" max="100" step="1" value="1" required>
-        </label>
-        <button class="btn btn-primary" type="submit">Add appliance</button>
-      </form>
-      <p id="presetTip" class="hint"></p>
-
-      <h2>Your appliances</h2>
-      <div id="applianceList"></div>
-    </section>
-
-    <!-- Usage breakdown -->
-    <section id="view-breakdown" class="view" hidden>
-      <div id="breakdownBody"></div>
-    </section>
-
-    <!-- Savings -->
-    <section id="view-savings" class="view" hidden>
-      <h2>Ways to save</h2>
-      <div id="savingsBody"></div>
-    </section>
-
-    <!-- What-if -->
-    <section id="view-whatif" class="view" hidden>
-      <h2>Try a change</h2>
-      <p class="hint">Change the hours or quantity of one appliance and compare the bills. Your appliance list stays as it is.</p>
-      <div id="whatifEmpty"></div>
-      <form id="whatifForm" class="panel form-grid" hidden>
-        <label class="wide">Appliance
-          <select id="whatifAppliance"></select>
-        </label>
-        <label>New hours per day
-          <input id="whatifHours" type="number" min="0.1" max="24" step="any" required>
-        </label>
-        <label>New quantity
-          <input id="whatifQty" type="number" min="1" max="100" step="1" required>
-        </label>
-        <button class="btn btn-primary" type="submit">Compare bills</button>
-      </form>
-      <div id="whatifResult"></div>
-    </section>
-
-    <!-- Tariff -->
-    <section id="view-tariff" class="view" hidden>
-      <h2>Tariff slabs</h2>
-      <p class="hint">Enter the slabs from your electricity board's tariff so the bill matches your real one. The sample slabs are only for demonstration.</p>
-      <form id="tariffForm" class="panel">
-        <div id="slabRows"></div>
-        <div class="row-actions">
-          <button type="button" class="btn btn-quiet" id="addSlab">Add slab</button>
+  <div class="dashboard-layout">
+    <!-- Left Sidebar Rail -->
+    <aside class="dashboard-sidebar" id="sidebar">
+      <!-- Brand -->
+      <div class="sidebar-brand">
+        <div class="brand-icon">⚡</div>
+        <div class="brand-text">
+          <span class="brand-title">WattWise</span>
+          <span class="brand-sub">Smart Bill & Energy Dashboard</span>
         </div>
-        <label class="fixed">Fixed monthly charge (₹)
-          <input id="fixedCharge" type="number" min="0" step="any" value="0">
+      </div>
+
+      <!-- User Profile Card -->
+      <div class="sidebar-user">
+        <div class="user-profile-header">
+          <div class="user-avatar" id="userAvatar">⚡</div>
+          <div class="user-info">
+            <div class="user-name" id="userNameDisplay">Demo Household</div>
+            <div class="user-role" id="userRoleBadge">Personal Profile</div>
+          </div>
+        </div>
+        <div class="user-btns">
+          <button id="authBtn" class="btn-user-action" type="button" title="Log In or Switch Account">Switch Account</button>
+          <button id="logoutBtn" class="btn-user-action danger" type="button" title="Log Out" hidden>Log Out</button>
+        </div>
+        <button id="deleteAccountBtn" class="btn-delete-account" type="button" hidden>Delete account</button>
+      </div>
+
+      <!-- Sidebar Navigation -->
+      <nav class="sidebar-nav" id="tabs" aria-label="Dashboard Sections">
+        <div class="nav-category">CORE DASHBOARD</div>
+        <button type="button" data-view="overview" class="nav-item active" aria-current="page">
+          <span class="nav-icon">📊</span>
+          <span class="nav-label">Overview</span>
+        </button>
+        <button type="button" data-view="appliances" class="nav-item">
+          <span class="nav-icon">⚡</span>
+          <span class="nav-label">Appliances</span>
+        </button>
+        <button type="button" data-view="breakdown" class="nav-item">
+          <span class="nav-icon">📈</span>
+          <span class="nav-label">Usage Breakdown</span>
+        </button>
+
+        <div class="nav-category">SMART ANALYTICS</div>
+        <button type="button" data-view="tod" class="nav-item">
+          <span class="nav-icon">🕒</span>
+          <span class="nav-label">Time of Day (ToD)</span>
+        </button>
+        <button type="button" data-view="carbon" class="nav-item">
+          <span class="nav-icon">🌱</span>
+          <span class="nav-label">Green Score & CO₂</span>
+        </button>
+        <button type="button" data-view="savings" class="nav-item">
+          <span class="nav-icon">💡</span>
+          <span class="nav-label">Ways to Save</span>
+        </button>
+        <button type="button" data-view="whatif" class="nav-item">
+          <span class="nav-icon">🔮</span>
+          <span class="nav-label">What-If Simulator</span>
+        </button>
+
+        <div class="nav-category">RATES & RECORDS</div>
+        <button type="button" data-view="seasonal" class="nav-item">
+          <span class="nav-icon">⛅</span>
+          <span class="nav-label">Seasonal Estimator</span>
+        </button>
+        <button type="button" data-view="tariff" class="nav-item">
+          <span class="nav-icon">📋</span>
+          <span class="nav-label">Tariff Slabs</span>
+        </button>
+        <button type="button" data-view="history" class="nav-item">
+          <span class="nav-icon">📜</span>
+          <span class="nav-label">Bill History</span>
+        </button>
+        <button type="button" data-view="alerts" class="nav-item">
+          <span class="nav-icon">🔔</span>
+          <span class="nav-label">Email Alerts</span>
+        </button>
+      </nav>
+
+      <!-- Sidebar Footer -->
+      <div class="sidebar-footer">
+        <a id="downloadBtn" class="btn-sidebar-download" href="/api/report" download>
+          <span class="dl-icon">📥</span>
+          <span>Download Report</span>
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="dashboard-main">
+      <!-- Topbar / Live KPI Bar -->
+      <header class="dashboard-topbar">
+        <div class="topbar-left">
+          <button class="mobile-toggle-btn" id="mobileMenuBtn" aria-label="Toggle navigation">☰</button>
+          <div class="topbar-breadcrumb">
+            <span class="crumb-root">Dashboard</span>
+            <span class="crumb-separator">/</span>
+            <span class="crumb-active" id="currentViewTitle">Overview</span>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <!-- Odometer -->
+          <div class="topbar-reading">
+            <span class="reading-title">Month Units (kWh)</span>
+            <div id="odometer" class="odometer" role="img" aria-label="0.0 kilowatt-hours"></div>
+          </div>
+
+          <!-- Bill -->
+          <div class="topbar-reading">
+            <span class="reading-title">Estimated Bill</span>
+            <div id="bill" class="bill-amount">₹0.00</div>
+          </div>
+
+          <!-- Green Score Badge -->
+          <div class="topbar-reading">
+            <span id="greenScorePill" class="topbar-pill green-pill">🌱 Score: --</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Scrollable Content Area -->
+      <main class="dashboard-content">
+
+        <!-- 1. OVERVIEW DASHBOARD VIEW (Default Landing) -->
+        <section id="view-overview" class="view">
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">Executive Energy Dashboard</h2>
+              <p class="view-subtitle">High-level energy summary, load distribution, and savings opportunities.</p>
+            </div>
+            <div class="header-actions">
+              <button type="button" class="btn btn-primary" onclick="showView('appliances')">+ Add Appliance</button>
+              <button type="button" class="btn btn-quiet" onclick="showView('tod')">ToD Analysis</button>
+            </div>
+          </div>
+
+          <!-- 4 KPI Stat Cards -->
+          <div class="kpi-grid">
+            <div class="kpi-card" onclick="showView('breakdown')" style="cursor: pointer;" title="Click to view breakdown">
+              <div class="kpi-icon-wrap kpi-blue">💳</div>
+              <div class="kpi-details">
+                <span class="kpi-label">Estimated Monthly Bill</span>
+                <span class="kpi-value" id="kpiBillVal">₹0.00</span>
+                <span class="kpi-meta" id="kpiBillDaily">Avg ₹0.00 / day</span>
+              </div>
+            </div>
+
+            <div class="kpi-card" onclick="showView('appliances')" style="cursor: pointer;" title="Click to view appliances">
+              <div class="kpi-icon-wrap kpi-amber">⚡</div>
+              <div class="kpi-details">
+                <span class="kpi-label">Energy Consumed</span>
+                <span class="kpi-value" id="kpiUnitsVal">0.0 kWh</span>
+                <span class="kpi-meta" id="kpiAppliancesCount">Across 0 appliances</span>
+              </div>
+            </div>
+
+            <div class="kpi-card" onclick="showView('carbon')" style="cursor: pointer;" title="Click to view carbon details">
+              <div class="kpi-icon-wrap kpi-green">🌱</div>
+              <div class="kpi-details">
+                <span class="kpi-label">Eco Green Score</span>
+                <span class="kpi-value" id="kpiEcoGrade">Grade --</span>
+                <span class="kpi-meta" id="kpiEcoEmissions">0 kg CO₂ emissions</span>
+              </div>
+            </div>
+
+            <div class="kpi-card" onclick="showView('savings')" style="cursor: pointer;" title="Click to view savings">
+              <div class="kpi-icon-wrap kpi-emerald">💡</div>
+              <div class="kpi-details">
+                <span class="kpi-label">Optimization Potential</span>
+                <span class="kpi-value" id="kpiSavingsVal">₹0.00 / mo</span>
+                <span class="kpi-meta" id="kpiSavingsTip">View suggestions →</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Overview 2x2 Widgets Grid -->
+          <div class="overview-grid">
+            <!-- Left Col: Top Consuming Appliances -->
+            <div class="card-panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Top Power Consuming Appliances</h3>
+                  <p class="panel-desc">Appliances with highest monthly energy drain</p>
+                </div>
+                <button type="button" class="btn btn-sm btn-quiet" onclick="showView('appliances')">Manage All</button>
+              </div>
+              <div id="overviewTopAppliances" class="top-appliances-list">
+                <!-- Populated dynamically by app.js -->
+              </div>
+            </div>
+
+            <!-- Right Col: ToD & Peak Load Snapshot -->
+            <div class="card-panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Time of Day (ToD) Status</h3>
+                  <p class="panel-desc">Dynamic tariffs & heavy-load shifting</p>
+                </div>
+                <button type="button" class="btn btn-sm btn-quiet" onclick="showView('tod')">Full Details</button>
+              </div>
+              <div id="overviewTodSnapshot" class="tod-overview-box">
+                <!-- Populated dynamically by app.js -->
+              </div>
+            </div>
+
+            <!-- Col 3: Carbon Equivalents -->
+            <div class="card-panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Environmental Footprint</h3>
+                  <p class="panel-desc">Carbon impact based on national grid factor (0.82 kg/kWh)</p>
+                </div>
+                <button type="button" class="btn btn-sm btn-quiet" onclick="showView('carbon')">Eco Score</button>
+              </div>
+              <div id="overviewCarbonWidget" class="carbon-overview-widget">
+                <!-- Populated dynamically by app.js -->
+              </div>
+            </div>
+
+            <!-- Col 4: Quick Actions & Recent History -->
+            <div class="card-panel">
+              <div class="panel-header">
+                <div>
+                  <h3 class="panel-title">Quick Actions & History</h3>
+                  <p class="panel-desc">Shortcut tools and latest bill log</p>
+                </div>
+                <button type="button" class="btn btn-sm btn-quiet" onclick="showView('history')">View Log</button>
+              </div>
+              <div class="quick-actions-bar">
+                <button type="button" class="action-btn" onclick="showView('appliances')">
+                  <span class="act-icon">➕</span>
+                  <span class="act-text">Add Device</span>
+                </button>
+                <button type="button" class="action-btn" onclick="showView('whatif')">
+                  <span class="act-icon">🔮</span>
+                  <span class="act-text">What-If Sim</span>
+                </button>
+                <button type="button" class="action-btn" onclick="showView('seasonal')">
+                  <span class="act-icon">⛅</span>
+                  <span class="act-text">Season Est.</span>
+                </button>
+                <button type="button" class="action-btn" onclick="showView('tariff')">
+                  <span class="act-icon">📋</span>
+                  <span class="act-text">Edit Slabs</span>
+                </button>
+              </div>
+              <div id="overviewRecentHistory" class="overview-history-list" style="margin-top: 1rem;">
+                <!-- Populated dynamically by app.js -->
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. APPLIANCES VIEW -->
+        <section id="view-appliances" class="view" hidden>
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">Manage Appliances</h2>
+              <p class="view-subtitle">Add household electrical loads with their rated wattage, hours, and quantity.</p>
+            </div>
+          </div>
+
+          <form id="addForm" class="panel form-grid" autocomplete="off">
+            <label class="wide">Common appliances preset
+              <select id="preset"></select>
+            </label>
+            <label>Name
+              <input id="name" type="text" maxlength="40" required placeholder="e.g. Inverter AC">
+            </label>
+            <label>Power (watts)
+              <input id="watts" type="number" min="1" max="10000" step="any" required placeholder="e.g. 1500">
+            </label>
+            <label>Hours per day
+              <input id="hours" type="number" min="0.1" max="24" step="any" required placeholder="e.g. 4">
+            </label>
+            <label>Quantity
+              <input id="quantity" type="number" min="1" max="100" step="1" value="1" required>
+            </label>
+            <button class="btn btn-primary" type="submit">Add appliance</button>
+          </form>
+          <p id="presetTip" class="hint"></p>
+
+          <h3 style="margin-top: 2rem;">Registered Household Appliances</h3>
+          <div id="applianceList"></div>
+        </section>
+
+        <!-- 3. USAGE BREAKDOWN VIEW -->
+        <section id="view-breakdown" class="view" hidden>
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">Usage & Cost Breakdown</h2>
+              <p class="view-subtitle">Detailed breakdown of monthly units (kWh) and bill contribution per appliance.</p>
+            </div>
+          </div>
+          <div id="breakdownBody"></div>
+        </section>
+
+        <!-- 4. SAVINGS VIEW -->
+        <section id="view-savings" class="view" hidden>
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">Energy Saving Recommendations</h2>
+              <p class="view-subtitle">Actionable suggestions to reduce electricity waste and lower your monthly bill.</p>
+            </div>
+          </div>
+          <div id="savingsBody"></div>
+        </section>
+
+        <!-- 5. WHAT-IF SIMULATOR VIEW -->
+        <section id="view-whatif" class="view" hidden>
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">What-If Scenario Simulator</h2>
+              <p class="view-subtitle">Simulate adjustments to appliance runtime or quantity to see the exact bill impact before changing your habits.</p>
+            </div>
+          </div>
+          <div id="whatifEmpty"></div>
+          <form id="whatifForm" class="panel form-grid" hidden>
+            <label class="wide">Select Appliance
+              <select id="whatifAppliance"></select>
+            </label>
+            <label>New hours per day
+              <input id="whatifHours" type="number" min="0.1" max="24" step="any" required>
+            </label>
+            <label>New quantity
+              <input id="whatifQty" type="number" min="1" max="100" step="1" required>
+            </label>
+            <button class="btn btn-primary" type="submit">Compare Bills</button>
+          </form>
+          <div id="whatifResult"></div>
+        </section>
+
+        <!-- 6. TARIFF SLABS VIEW -->
+        <section id="view-tariff" class="view" hidden>
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">Electricity Tariff Slabs</h2>
+              <p class="view-subtitle">Configure progressive slab limits, per-unit rates, and monthly fixed supply charges.</p>
+            </div>
+          </div>
+          <form id="tariffForm" class="panel">
+            <div id="slabRows"></div>
+            <div class="row-actions">
+              <button type="button" class="btn btn-quiet" id="addSlab">Add Slab</button>
+            </div>
+            <label class="fixed" style="margin-top: 1rem;">Fixed monthly charge (₹)
+              <input id="fixedCharge" type="number" min="0" step="any" value="0">
+            </label>
+            <div class="row-actions" style="margin-top: 1.5rem;">
+              <button class="btn btn-primary" type="submit">Save Tariff Slabs</button>
+              <button type="button" class="btn btn-quiet" id="resetTariff">Reset to Sample Slabs</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- 7. SEASONAL ESTIMATOR VIEW -->
+        <section id="view-seasonal" class="view" hidden>
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">Seasonal Consumption Estimator</h2>
+              <p class="view-subtitle">Compare power consumption across Summer, Winter, and Rainy seasons with dynamic appliance duty cycles.</p>
+            </div>
+          </div>
+
+          <form id="seasonalForm" class="panel form-grid">
+            <label class="wide">Select Season
+              <select id="seasonSelect" required>
+                <option value="SUMMER">Summer (Higher Cooling & Fan Load)</option>
+                <option value="WINTER">Winter (Geysers & Heating Load)</option>
+                <option value="RAINY">Rainy / Monsoon (Moderate)</option>
+              </select>
+            </label>
+            <button class="btn btn-primary" type="submit">Calculate Seasonal Consumption</button>
+          </form>
+
+          <div id="seasonalEmpty"></div>
+          <div id="seasonalResult"></div>
+          <div id="seasonalComparison"></div>
+        </section>
+
+        <!-- 8. TIME OF DAY (TOD) VIEW -->
+        <section id="view-tod" class="view" hidden>
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">Time of Day (ToD) Tariff Estimator</h2>
+              <p class="view-subtitle">Analyze smart meter dynamic tariffs with peak hour surcharges (18:00 – 22:00) and off-peak night discounts (22:00 – 06:00).</p>
+            </div>
+          </div>
+
+          <!-- 24-hour visual clock bar -->
+          <div class="tod-clock-bar">
+            <div class="tod-segment offpeak" style="flex: 6;">
+              <span class="tod-seg-title">🌙 Off-Peak (Rebate)</span>
+              <span class="tod-seg-time">00:00 – 06:00 (6h)</span>
+            </div>
+            <div class="tod-segment normal" style="flex: 12;">
+              <span class="tod-seg-title">☀️ Normal (Standard)</span>
+              <span class="tod-seg-time">06:00 – 18:00 (12h)</span>
+            </div>
+            <div class="tod-segment peak" style="flex: 4;">
+              <span class="tod-seg-title">⚡ Peak (Surcharge)</span>
+              <span class="tod-seg-time">18:00 – 22:00 (4h)</span>
+            </div>
+            <div class="tod-segment offpeak" style="flex: 2;">
+              <span class="tod-seg-title">🌙 Off-Peak</span>
+              <span class="tod-seg-time">22:00 – 24:00 (2h)</span>
+            </div>
+          </div>
+
+          <form id="todForm" class="panel form-grid" style="margin-top: 1.5rem;">
+            <label>Peak Surcharge (%)
+              <input id="todPeakPct" type="number" min="0" max="100" step="1" value="20" required>
+            </label>
+            <label>Off-Peak Rebate / Discount (%)
+              <input id="todOffPeakPct" type="number" min="0" max="100" step="1" value="15" required>
+            </label>
+            <button class="btn btn-primary" type="submit">Recalculate ToD</button>
+          </form>
+
+          <div id="todEmpty"></div>
+          <div id="todResult"></div>
+          <div id="todShiftSection"></div>
+          <div id="todApplianceBreakdown"></div>
+        </section>
+
+        <!-- 9. CARBON FOOTPRINT & GREEN SCORE VIEW -->
+        <section id="view-carbon" class="view" hidden>
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">Carbon Footprint & Green Score</h2>
+              <p class="view-subtitle">Translate monthly kWh into CO₂ emissions (0.82 kg/kWh), calculate tree offsets, and measure your eco-score.</p>
+            </div>
+          </div>
+          <div id="carbonContent"></div>
+        </section>
+
+        <!-- 10. BILL HISTORY VIEW -->
+        <section id="view-history" class="view" hidden>
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">Monthly Bill History</h2>
+              <p class="view-subtitle">Record and log your monthly electricity bills to track household power consumption trends across seasons.</p>
+            </div>
+          </div>
+
+          <form id="historyForm" class="panel form-grid" style="margin-bottom: 1.5rem;">
+            <label>Month & Year (e.g., Nov 2026)
+              <input id="historyMonth" type="text" placeholder="e.g. Nov 2026" required>
+            </label>
+            <button class="btn btn-primary" type="submit">Log Current Month</button>
+          </form>
+
+          <div id="historyTable"></div>
+        </section>
+
+        <!-- 11. EMAIL ALERTS VIEW -->
+        <section id="view-alerts" class="view" hidden>
+          <div class="view-header">
+            <div>
+              <h2 class="view-title">Email Alerts</h2>
+              <p class="view-subtitle">Set a monthly budget and get an email the moment your estimated bill goes over it. You can also email yourself the full bill report.</p>
+            </div>
+          </div>
+
+          <div id="alertsSetupNote"></div>
+
+          <div class="alerts-grid">
+            <form id="alertsForm" class="panel alerts-form" autocomplete="off">
+              <h3 class="panel-title">Alert settings</h3>
+              <p class="panel-desc">Saved to your account in the database.</p>
+              <div class="alert-recipient">
+                <span class="alert-recipient-label">Alerts are sent to</span>
+                <span class="alert-recipient-value" id="alertEmailDisplay">—</span>
+              </div>
+              <label>Monthly budget (₹)
+                <input id="alertBudget" type="number" min="0" step="any" placeholder="e.g. 1500 (0 = no budget alert)">
+              </label>
+              <div class="row-actions">
+                <button class="btn btn-primary" type="submit">Save settings</button>
+              </div>
+            </form>
+
+            <div class="panel alerts-status">
+              <h3 class="panel-title">This month</h3>
+              <p class="panel-desc">Your estimated bill against your budget.</p>
+              <div id="budgetMeter"></div>
+            </div>
+          </div>
+
+          <div class="panel alerts-report">
+            <div>
+              <h3 class="panel-title">Send alert now</h3>
+              <p class="panel-desc" id="emailReportDesc">Email yourself the alert message with a short bill summary.</p>
+            </div>
+            <button type="button" class="btn btn-primary" id="emailReportBtn">✉ Send alert email</button>
+          </div>
+        </section>
+
+      </main>
+    </div>
+  </div>
+
+  <!-- Login & Register Modal Dialog -->
+  <dialog id="authModal" class="auth-dialog">
+    <div class="auth-box">
+      <div class="auth-brand">
+        <div class="brand-icon">⚡</div>
+        <div>
+          <div class="auth-brand-title">WattWise</div>
+          <div class="auth-brand-sub">Sign in to see your energy dashboard</div>
+        </div>
+      </div>
+      <div class="auth-tabs">
+        <button type="button" id="tabLoginBtn" class="active">Log In</button>
+        <button type="button" id="tabRegisterBtn">Create Account</button>
+        <button type="button" id="closeAuthModal" class="close-btn" aria-label="Close">&times;</button>
+      </div>
+
+      <!-- Login Form -->
+      <form id="loginForm" class="auth-form">
+        <h3>Welcome Back</h3>
+        <p class="hint">Log in with your email to load your appliances, tariff and bill history.</p>
+        <label>Email address
+          <input id="loginUsername" type="text" inputmode="email" required autocomplete="username" placeholder="e.g. name@gmail.com">
         </label>
-        <div class="row-actions">
-          <button class="btn btn-primary" type="submit">Save tariff</button>
-          <button type="button" class="btn btn-quiet" id="resetTariff">Use sample slabs</button>
+        <label>Password
+          <input id="loginPassword" type="password" required autocomplete="current-password">
+        </label>
+        <button type="button" id="forgotLink" class="link-quiet">Forgot password?</button>
+        <div class="row-actions" style="margin-top: 1rem;">
+          <button class="btn btn-primary" type="submit">Log In</button>
+          <button type="button" id="demoLoginBtn" class="btn btn-quiet">Use Demo Account</button>
         </div>
       </form>
-    </section>
 
-    <!-- Seasonal consumption estimator -->
-    <section id="view-seasonal" class="view" hidden>
-      <h2>Seasonal consumption estimator</h2>
-      <p class="hint">
-        Compare your household's estimated electricity consumption and monthly bill
-        during Summer, Winter and Rainy seasons. Seasonal appliance hours are
-        adjusted using predefined usage patterns.
-      </p>
-
-      <form id="seasonalForm" class="panel form-grid">
-        <label class="wide">Select season
-          <select id="seasonSelect" required>
-            <option value="SUMMER">Summer</option>
-            <option value="WINTER">Winter</option>
-            <option value="RAINY">Rainy</option>
-          </select>
+      <!-- Forgot Password: step 1 (email) and step 2 (code + new password) -->
+      <form id="forgotForm" class="auth-form" hidden autocomplete="off">
+        <h3>Reset your password</h3>
+        <p class="hint" id="forgotHint">Enter the email you log in with. We'll email you a 6-digit code.</p>
+        <label>Email address
+          <input id="forgotEmail" type="email" required autocomplete="username" placeholder="e.g. name@gmail.com">
         </label>
-        <button class="btn btn-primary" type="submit">Calculate seasonal consumption</button>
+        <div id="forgotStep2" hidden>
+          <label>6-digit code from the email
+            <input id="forgotCode" type="text" inputmode="numeric" maxlength="6" pattern="[0-9]{6}" placeholder="e.g. 482913">
+          </label>
+          <label>New password
+            <input id="forgotNewPassword" type="password" minlength="4" autocomplete="new-password">
+          </label>
+          <label>Confirm new password
+            <input id="forgotConfirm" type="password" minlength="4" autocomplete="new-password">
+          </label>
+        </div>
+        <div class="row-actions">
+          <button class="btn btn-primary" type="submit" id="forgotSubmit">Send code</button>
+          <button type="button" class="btn btn-quiet" id="forgotResend" hidden>Send a new code</button>
+        </div>
+        <button type="button" id="forgotBack" class="link-quiet">← Back to log in</button>
       </form>
 
-      <div id="seasonalEmpty"></div>
-      <div id="seasonalResult"></div>
-      <div id="seasonalComparison"></div>
-    </section>
+      <!-- Register Form -->
+      <form id="registerForm" class="auth-form" hidden>
+        <h3>Create Your Account</h3>
+        <p class="hint">Your email is your login. Bill alerts and reports are sent to it.</p>
+        <label>Full Name
+          <input id="regFullName" type="text" placeholder="e.g. Ramesh Kumar" required>
+        </label>
+        <label>Email address
+          <input id="regUsername" type="email" maxlength="254" placeholder="e.g. ramesh@gmail.com" required autocomplete="email">
+        </label>
+        <label>Password
+          <input id="regPassword" type="password" minlength="4" required autocomplete="new-password">
+        </label>
+        <div class="row-actions" style="margin-top: 1rem;">
+          <button class="btn btn-primary" type="submit">Sign Up</button>
+        </div>
+      </form>
+    </div>
+  </dialog>
 
-  </main>
+  <!-- Delete Account Confirmation -->
+  <dialog id="deleteModal" class="auth-dialog delete-dialog">
+    <form id="deleteForm" class="auth-box auth-form" method="dialog">
+      <h3>Delete your account?</h3>
+      <p class="hint">This permanently deletes <strong id="deleteWho"></strong> and everything saved for it: appliances, tariff slabs, bill history and alert settings. It can't be undone.</p>
+      <label>Enter your password to confirm
+        <input id="deletePassword" type="password" required autocomplete="current-password">
+      </label>
+      <div class="row-actions">
+        <button class="btn btn-danger" type="submit">Delete permanently</button>
+        <button class="btn btn-quiet" type="button" id="cancelDelete">Cancel</button>
+      </div>
+    </form>
+  </dialog>
 
   <div id="toast" role="status" aria-live="polite"></div>
   <script src="app.js"></script>

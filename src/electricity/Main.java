@@ -24,7 +24,7 @@ public class Main {
 
 		while (running) {
 			showMenu();
-			int choice = readInt("Choose: ", 1, 8);
+			int choice = readInt("Choose: ", 1, 10);
 
 			switch (choice) {
 			case 1:
@@ -32,6 +32,9 @@ public class Main {
 				break;
 			case 2:
 				manageAppliances(calc);
+				break;
+			case 3:
+				editTariff(calc);
 				break;
 			case 4:
 				showBill(calc);
@@ -45,10 +48,13 @@ public class Main {
 			case 7:
 				saveReport(calc);
 				break;
-			case 3:
-				editTariff(calc);
-				break;
 			case 8:
+				showTod(calc);
+				break;
+			case 9:
+				showCarbon(calc);
+				break;
+			case 10:
 				running = false;
 				System.out.println("Goodbye!");
 				break;
@@ -66,7 +72,9 @@ public class Main {
 		System.out.println("5. Savings analysis");
 		System.out.println("6. What-if comparison");
 		System.out.println("7. Save report to file");
-		System.out.println("8. Exit");
+		System.out.println("8. Time-of-Day (ToD) tariff analysis");
+		System.out.println("9. Carbon footprint & Green score");
+		System.out.println("10. Exit");
 	}
 
 	private static void addAppliance(BillCalculator calc) {
@@ -232,6 +240,65 @@ public class Main {
 			System.out.println("Report saved to " + new File(fileName).getAbsolutePath());
 		} catch (IOException e) {
 			System.out.println("Could not save the report: " + e.getMessage());
+		}
+	}
+
+	private static void showTod(BillCalculator calc) {
+		if (calc.isEmpty()) {
+			System.out.println("Add at least one appliance first.");
+			return;
+		}
+		TodEstimator tod = new TodEstimator(calc);
+		TodEstimator.TodSummary s = tod.analyze(null);
+
+		System.out.println();
+		System.out.println("===== TIME-OF-DAY (ToD) TARIFF ANALYSIS =====");
+		System.out.printf("Peak Hours    (18:00-22:00) : %7.1f kWh (%5.1f%%) | Surcharge: +Rs %.2f (+%.0f%%)%n",
+				s.getPeakUnits(), s.getPeakShare(), s.getPeakSurchargeAmount(), s.getPeakSurchargePct());
+		System.out.printf("Normal Hours  (06:00-18:00) : %7.1f kWh (%5.1f%%) | Standard slab rate%n",
+				s.getNormalUnits(), s.getNormalShare());
+		System.out.printf("Off-Peak Hours(22:00-06:00) : %7.1f kWh (%5.1f%%) | Discount : -Rs %.2f (-%.0f%%)%n",
+				s.getOffPeakUnits(), s.getOffPeakShare(), s.getOffPeakDiscountAmount(), s.getOffPeakRebatePct());
+		System.out.println("-".repeat(60));
+		System.out.printf("Standard Bill: Rs %.2f  -->  Simulated ToD Bill: Rs %.2f%n", s.getStandardBill(), s.getTodBill());
+		if (s.getNetDifference() > 0) {
+			System.out.printf("Net Impact   : +Rs %.2f extra per month due to peak usage%n", s.getNetDifference());
+		} else {
+			System.out.printf("Net Impact   : Rs %.2f saved under ToD!%n", -s.getNetDifference());
+		}
+
+		if (!s.getShiftOpportunities().isEmpty()) {
+			System.out.println();
+			System.out.printf("Smart Shift & Save Opportunities (Save up to Rs %.2f/month):%n", s.getPotentialShiftSavings());
+			int i = 1;
+			for (TodEstimator.ShiftOpportunity o : s.getShiftOpportunities()) {
+				System.out.printf("%d. %s -> Saves Rs %.2f/month (Rs %.2f/year)%n   (%s)%n",
+						i++, o.getApplianceName(), o.getMonthlyRupeesSaved(), o.getYearlyRupeesSaved(), o.getRecommendation());
+			}
+		}
+	}
+
+	private static void showCarbon(BillCalculator calc) {
+		if (calc.isEmpty()) {
+			System.out.println("Add at least one appliance first.");
+			return;
+		}
+		CarbonFootprintEstimator est = new CarbonFootprintEstimator(calc);
+		CarbonFootprintEstimator.CarbonSummary cs = est.calculate();
+
+		System.out.println();
+		System.out.println("===== CARBON FOOTPRINT & GREEN SCORE =====");
+		System.out.printf("Green Score           : %d/100 (Grade: %s - %s)%n", cs.getGreenScore(), cs.getGrade(), cs.getRatingTitle());
+		System.out.println(cs.getRatingDescription());
+		System.out.println("-".repeat(50));
+		System.out.printf("Monthly CO2 Emissions : %.1f kg CO2 (%.2f metric tonnes/year)%n", cs.getMonthlyCo2Kg(), cs.getAnnualCo2Tonnes());
+		System.out.printf("Trees Needed to Offset: %d mature trees/year%n", cs.getTreesNeededAnnual());
+		System.out.printf("Car Travel Equivalent : Driving %.0f km in a petrol car%n", cs.getCarKmEquivalent());
+		System.out.printf("Smartphone Equivalent : Charging a smartphone %,d times%n", cs.getPhoneChargesEquivalent());
+		if (cs.getPotentialCo2SavedKgMonth() > 0) {
+			System.out.println();
+			System.out.printf("Eco-Savings Potential : Reduce by %.1f kg CO2/month (equivalent to planting %d trees/year!)%n",
+					cs.getPotentialCo2SavedKgMonth(), cs.getPotentialTreesSaved());
 		}
 	}
 
